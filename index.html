@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Catholic Films &amp; Shorts</title>
+  <title>Catholic Films &amp; Short Films</title>
   <style>
     :root {
       --bg: #f6f4ef;
@@ -19,19 +19,20 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.45;
     }
     header {
-      max-width: 780px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 2rem 1.25rem 1rem;
+      padding: 2rem 1rem 1rem;
     }
-    h1 { margin: 0 0 0.35rem; font-size: 1.75rem; }
+    h1 { margin: 0 0 0.3rem; font-size: clamp(1.5rem, 3vw, 2.1rem); }
     .subtitle { margin: 0; color: var(--muted); }
+
     .controls {
-      max-width: 780px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 0 1.25rem 1.25rem;
+      padding: 0 1rem 1.25rem;
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
@@ -58,43 +59,89 @@
       color: #fff;
       border-color: var(--accent);
     }
+
     main {
-      max-width: 780px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 0 1.25rem 3rem;
+      padding: 0 1rem 3rem;
       display: grid;
-      gap: 0.9rem;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.1rem;
     }
-    .film {
+
+    a.card {
+      display: flex;
+      flex-direction: column;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 1rem 1.15rem;
-    }
-    .film-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-    .film h2 { margin: 0; font-size: 1.15rem; }
-    .meta { font-size: 0.875rem; color: var(--muted); }
-    .summary { margin: 0.5rem 0 0.75rem; color: var(--text); }
-    a.watch {
-      display: inline-block;
+      overflow: hidden;
       text-decoration: none;
-      font-weight: 600;
-      color: var(--accent);
-      font-size: 0.95rem;
+      color: inherit;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
-    a.watch:hover { text-decoration: underline; }
+    a.card:hover,
+    a.card:focus-visible {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #141414;
+      overflow: hidden;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .badge {
+      position: absolute;
+      right: 0.5rem;
+      bottom: 0.5rem;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 0.18rem 0.45rem;
+      border-radius: 5px;
+    }
+
+    .card-body {
+      padding: 0.85rem 1rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .summary {
+      margin: 0.15rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .empty {
+      grid-column: 1 / -1;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
   <header>
     <h1>Catholic Films &amp; Short Films</h1>
-    <p class="subtitle">Curated list — updated regularly.</p>
+    <p class="subtitle">Tap any card to watch on YouTube.</p>
   </header>
 
   <div class="controls">
@@ -104,32 +151,60 @@
     <button class="filter" data-type="feature">Feature Movies</button>
   </div>
 
-  <main id="list"></main>
+  <main id="grid"></main>
 
   <script>
-    // Edit this array to add, remove, or update films
+    // Add your YouTube URLs here; thumbnails are derived automatically
     const FILMS = [
       {
-        title: "Sample Short Film Title",
+        title: "Sample Catholic Short Film",
         year: 2024,
         runtime: "14 min",
         type: "short", // "short" or "feature"
-        summary: "One-line synopsis, language/subtitles, or free/paid note.",
-        url: "https://www.youtube.com/"
+        summary: "Short synopsis or language note.",
+        youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
       },
       {
-        title: "Sample Feature Movie Title",
+        title: "Sample Catholic Feature Movie",
         year: 2022,
         runtime: "1h 52m",
         type: "feature",
-        summary: "One-line synopsis and where to stream.",
-        url: "https://example.com"
+        summary: "Feature synopsis or screening note.",
+        youtubeUrl: "https://youtu.be/dQw4w9WgXcQ"
       }
     ];
 
     let activeType = "all";
-    const listEl = document.getElementById("list");
+    const gridEl = document.getElementById("grid");
     const searchEl = document.getElementById("search");
+
+    function extractYouTubeId(url) {
+      try {
+        const u = new URL(url);
+        if (u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("/")[0];
+        if (u.searchParams.get("v")) return u.searchParams.get("v");
+        const parts = u.pathname.split("/").filter(Boolean);
+        const idx = parts.findIndex((p) => p === "embed" || p === "shorts" || p === "live");
+        if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+      } catch (_) {}
+      return "";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function safeYouTubeUrl(url) {
+      try {
+        const u = new URL(url);
+        if (u.protocol === "https:" && (u.hostname.includes("youtube.com") || u.hostname.includes("youtu.be"))) {
+          return u.href;
+        }
+      } catch (_) {}
+      return "#";
+    }
 
     function render() {
       const q = searchEl.value.trim().toLowerCase();
@@ -144,32 +219,29 @@
       });
 
       if (!filtered.length) {
-        listEl.innerHTML = `<p class="meta">No matching films found.</p>`;
+        gridEl.innerHTML = `<p class="empty">No matching films found.</p>`;
         return;
       }
 
-      listEl.innerHTML = filtered
-        .map(
-          (f) => `
-          <article class="film">
-            <div class="film-top">
-              <h2>${escapeHtml(f.title)}</h2>
-              <span class="meta">${f.type === "short" ? "Short Film" : "Feature"} · ${f.year} · ${escapeHtml(f.runtime)}</span>
-            </div>
-            <p class="summary">${escapeHtml(f.summary)}</p>
-            <a class="watch" href="${escapeAttr(f.url)}" target="_blank" rel="noopener noreferrer">Watch →</a>
-          </article>`
-        )
+      gridEl.innerHTML = filtered
+        .map((f) => {
+          const vid = extractYouTubeId(f.youtubeUrl);
+          const thumb = vid ? `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg` : "";
+          const label = f.type === "short" ? "Short Film" : "Feature";
+          return `
+            <a class="card" href="${escapeHtml(safeYouTubeUrl(f.youtubeUrl))}" target="_blank" rel="noopener noreferrer">
+              <div class="thumb-wrap">
+                ${thumb ? `<img src="${thumb}" alt="${escapeHtml(f.title)} thumbnail" loading="lazy" />` : ""}
+                <span class="badge">${label} · ${escapeHtml(f.runtime)}</span>
+              </div>
+              <div class="card-body">
+                <h2 class="title">${escapeHtml(f.title)}</h2>
+                <div class="meta">${f.year}</div>
+                <p class="summary">${escapeHtml(f.summary)}</p>
+              </div>
+            </a>`;
+        })
         .join("");
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-    function escapeAttr(str) {
-      return /^https?:\/\//i.test(str) ? escapeHtml(str) : "#";
     }
 
     document.querySelectorAll("button.filter").forEach((btn) => {
