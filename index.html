@@ -144,7 +144,7 @@
     <p class="subtitle">Tap any card to watch on YouTube.</p>
   </header>
 
-  <!--
+  <!-- Uncomment this block if you want search and filter buttons back
   <div class="controls">
     <input id="search" type="search" placeholder="Search title, year, or note..." aria-label="Search films" />
     <button class="filter active" data-type="all">All</button>
@@ -156,10 +156,26 @@
   <main id="grid"></main>
 
   <script>
-    // Add your YouTube URLs here; thumbnails are derived automatically
+    // Leave title "" to auto-fetch from YouTube; set a string to keep a custom title
     const FILMS = [
       {
-        title: "Sample Catholic Short Film",
+        title: "",
+        year: 2024,
+        runtime: "14 min",
+        type: "short", // "short" or "feature"
+        summary: "Short synopsis or language note.",
+        youtubeUrl: "https://youtu.be/lVt14Ug-GOs?si=-8sXDjNIxiZHrfhG"
+      },
+      {
+        title: "",
+        year: 2022,
+        runtime: "1h 52m",
+        type: "feature",
+        summary: "Feature synopsis or screening note.",
+        youtubeUrl: "https://www.youtube.com/watch?v=yrOoJ_iEWoE"
+      },
+      {
+        title: "",
         year: 2024,
         runtime: "14 min",
         type: "short", // "short" or "feature"
@@ -167,7 +183,23 @@
         youtubeUrl: "https://www.youtube.com/watch?v=yrOoJ_iEWoE"
       },
       {
-        title: "Sample Catholic Feature Movie",
+        title: "",
+        year: 2022,
+        runtime: "1h 52m",
+        type: "feature",
+        summary: "Feature synopsis or screening note.",
+        youtubeUrl: "https://youtu.be/dQw4w9WgXcQ"
+      },
+      {
+        title: "",
+        year: 2024,
+        runtime: "14 min",
+        type: "short", // "short" or "feature"
+        summary: "Short synopsis or language note.",
+        youtubeUrl: "https://www.youtube.com/watch?v=yrOoJ_iEWoE"
+      },
+      {
+        title: "",
         year: 2022,
         runtime: "1h 52m",
         type: "feature",
@@ -208,15 +240,41 @@
       return "#";
     }
 
+    async function hydrateTitles() {
+      await Promise.all(
+        FILMS.map(async (f) => {
+          const safeUrl = safeYouTubeUrl(f.youtubeUrl);
+          if (safeUrl === "#") {
+            if (!f.title) f.title = "Untitled Video";
+            return;
+          }
+          try {
+            const endpoint = `https://www.youtube.com/oembed?url=${encodeURIComponent(safeUrl)}&format=json`;
+            const res = await fetch(endpoint);
+            if (!res.ok) throw new Error("oEmbed failed");
+            const data = await res.json();
+            if (!f.title || !f.title.trim()) f.title = data.title || "Untitled Video";
+            f.channel = data.author_name || "";
+          } catch (_) {
+            if (!f.title || !f.title.trim()) f.title = "Untitled Video";
+          }
+        })
+      );
+      render();
+    }
+
     function render() {
-      const q = searchEl.value.trim().toLowerCase();
+      const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
       const filtered = FILMS.filter((f) => {
+        const displayTitle = (f.title || "Loading title...").toLowerCase();
+        const channel = (f.channel || "").toLowerCase();
         const matchesType = activeType === "all" || f.type === activeType;
         const matchesQuery =
           !q ||
-          f.title.toLowerCase().includes(q) ||
-          String(f.year).includes(q) ||
-          f.summary.toLowerCase().includes(q);
+          displayTitle.includes(q) ||
+          channel.includes(q) ||
+          String(f.year || "").includes(q) ||
+          (f.summary || "").toLowerCase().includes(q);
         return matchesType && matchesQuery;
       });
 
@@ -230,16 +288,18 @@
           const vid = extractYouTubeId(f.youtubeUrl);
           const thumb = vid ? `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg` : "";
           const label = f.type === "short" ? "Short Film" : "Feature";
+          const titleText = f.title && f.title.trim() ? f.title : "Loading title...";
+          const metaParts = [f.year, f.channel].filter(Boolean).join(" · ");
           return `
             <a class="card" href="${escapeHtml(safeYouTubeUrl(f.youtubeUrl))}" target="_blank" rel="noopener noreferrer">
               <div class="thumb-wrap">
-                ${thumb ? `<img src="${thumb}" alt="${escapeHtml(f.title)} thumbnail" loading="lazy" />` : ""}
-                <span class="badge">${label} · ${escapeHtml(f.runtime)}</span>
+                ${thumb ? `<img src="${thumb}" alt="${escapeHtml(titleText)} thumbnail" loading="lazy" />` : ""}
+                <span class="badge">${label} · ${escapeHtml(f.runtime || "")}</span>
               </div>
               <div class="card-body">
-                <h2 class="title">${escapeHtml(f.title)}</h2>
-                <div class="meta">${f.year}</div>
-                <p class="summary">${escapeHtml(f.summary)}</p>
+                <h2 class="title">${escapeHtml(titleText)}</h2>
+                <div class="meta">${escapeHtml(metaParts)}</div>
+                <p class="summary">${escapeHtml(f.summary || "")}</p>
               </div>
             </a>`;
         })
@@ -255,8 +315,9 @@
       });
     });
 
-    searchEl.addEventListener("input", render);
+    if (searchEl) searchEl.addEventListener("input", render);
     render();
+    hydrateTitles();
   </script>
 </body>
 </html>
