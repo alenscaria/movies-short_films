@@ -8,6 +8,8 @@
     :root {
       --bg: #f6f4ef;
       --card: #ffffff;
+      --chip-bg: #ebe7de;
+      --chip-hover: #dfd9cd;
       --text: #1f2421;
       --muted: #5c6660;
       --accent: #6b2d5c;
@@ -21,49 +23,111 @@
       color: var(--text);
       line-height: 1.45;
     }
+
     header {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 2rem 1rem 1rem;
+      padding: 1.5rem 1rem 0.75rem;
     }
-    h1 { margin: 0 0 0.3rem; font-size: clamp(1.5rem, 3vw, 2.1rem); }
+    h1 { margin: 0 0 0.25rem; font-size: clamp(1.5rem, 3vw, 2.1rem); }
     .subtitle { margin: 0; color: var(--muted); }
 
-    .controls {
+    /* YouTube-style Sticky Chip Bar */
+    .chip-bar-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(246, 244, 239, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .chip-bar-inner {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 0 1rem 1.25rem;
+      padding: 0.65rem 1rem;
+      position: relative;
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
+      align-items: center;
+      gap: 0.35rem;
     }
-    input[type="search"] {
-      flex: 1 1 220px;
-      padding: 0.6rem 0.85rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--card);
-      font-size: 1rem;
+    .chip-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      flex: 1;
+      padding: 0.1rem 0;
     }
-    button.filter {
-      padding: 0.6rem 0.9rem;
-      border: 1px solid var(--border);
+    .chip-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .chip {
+      flex: 0 0 auto;
+      border: none;
       border-radius: 8px;
-      background: var(--card);
+      padding: 0.48rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      background: var(--chip-bg);
       color: var(--text);
       cursor: pointer;
-      font-size: 0.95rem;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    button.filter.active {
+    .chip:hover {
+      background: var(--chip-hover);
+    }
+    .chip.active {
       background: var(--accent);
       color: #fff;
-      border-color: var(--accent);
+    }
+
+    /* Scroll arrow buttons */
+    .scroll-btn {
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1.1rem;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .scroll-btn:hover {
+      background: var(--chip-bg);
+    }
+    .scroll-btn.visible {
+      display: inline-flex;
     }
 
     main {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 0 1rem 3rem;
+      padding: 1.25rem 1rem 3rem;
+    }
+
+    /* Section Headers & Grid */
+    .category-section {
+      margin-bottom: 2.25rem;
+    }
+    .section-title {
+      margin: 0 0 1rem;
+      padding-bottom: 0.45rem;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent);
+      border-bottom: 2px solid var(--border);
+    }
+    .card-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 1.1rem;
@@ -101,6 +165,19 @@
       object-fit: cover;
       display: block;
     }
+    .thumb-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
+      background: linear-gradient(135deg, #4b1d40 0%, #6b2d5c 100%);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
     .badge {
       position: absolute;
       right: 0.5rem;
@@ -132,45 +209,218 @@
       font-size: 0.9rem;
       color: var(--text);
     }
-    .empty {
-      grid-column: 1 / -1;
+
+    /* Empty section placeholder */
+    .empty-box {
+      padding: 1.5rem 1rem;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
       color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
     }
   </style>
 </head>
 <body>
   <header>
     <h1>Catholic Films &amp; Short Films</h1>
-    <p class="subtitle">Tap any card to watch on YouTube.</p>
+    <p class="subtitle">Tap any card to watch on YouTube or its official website.</p>
   </header>
 
-  <!-- Uncomment this block if you want search and filter buttons back
-  <div class="controls">
-    <input id="search" type="search" placeholder="Search title, year, or note..." aria-label="Search films" />
-    <button class="filter active" data-type="all">All</button>
-    <button class="filter" data-type="short">Short Films</button>
-    <button class="filter" data-type="feature">Feature Movies</button>
+  <!-- YouTube-style Scrollable Category Chips -->
+  <div class="chip-bar-wrap" role="navigation" aria-label="Categories">
+    <div class="chip-bar-inner">
+      <button class="scroll-btn" id="scrollLeft" aria-label="Scroll left">&#8249;</button>
+      <div class="chip-bar" id="chipBar">
+        <button class="chip active" data-type="all">All</button>
+        <button class="chip" data-type="feature">Movies</button>
+        <button class="chip" data-type="series">Series</button>
+        <button class="chip" data-type="short">Short Films</button>
+        <button class="chip" data-type="trailer">Trailers</button>
+        <button class="chip" data-type="upcoming">Upcoming</button>
+        <button class="chip" data-type="kids">Kids &amp; Teens</button>
+      </div>
+      <button class="scroll-btn" id="scrollRight" aria-label="Scroll right">&#8250;</button>
+    </div>
   </div>
-  -->
 
-  <main id="grid"></main>
+  <main id="content"></main>
 
   <script>
-    // Leave title "" to auto-fetch from YouTube; set a string to keep a custom title
+    // Order and labels for grouped sections
+    const SECTIONS = [
+      { key: "feature",  title: "Movies",       badge: "Movie" },
+      { key: "series",   title: "Series",       badge: "Series" },
+      { key: "short",    title: "Short Films",  badge: "Short Film" },
+      { key: "trailer",  title: "Trailers",     badge: "Trailer" },
+      { key: "upcoming", title: "Upcoming",     badge: "Upcoming" },
+      { key: "kids",     title: "Kids & Teens", badge: "Kids & Teens" }
+    ];
+
+    // For YouTube items: set youtubeUrl (leave title "" to auto-fetch from YouTube).
+    // For external sites: set externalUrl, imageUrl (optional custom poster), and source.
     const FILMS = [
-       {
-        title: "The CHOSEN",
-        year: 2022,
-        runtime: "",
-        type: "feature", // "short" or "feature"
-        summary: "mulit-season episodes that follows the life and ministry of Jesus of Nazareth",
-        youtubeUrl: "https://www.youtube.com/watch?v=0E-8-NcL7tc"
+      // --- SERIES ---
+      {
+        title: "The Chosen – Season 1",
+        year: 2019,
+        runtime: "8 Episodes",
+        type: "series",
+        summary: "Multi-season series that follows the life and ministry of Jesus of Nazareth.",
+        externalUrl: "https://watch.thechosen.tv/seasons/season-1",
+        imageUrl: "https://cdn.thechosen.media/images/1768237990979_84ca6985-d0d7-4540-94ce-ad22ae7928ea.jpeg?width=512&format=auto&quality=85",
+        source: "The Chosen ↗"
       },
+      {
+        title: "The Chosen – Season 2",
+        year: 2021,
+        runtime: "8 Episodes",
+        type: "series",
+        summary: "Jesus' fame spreads as the disciples learn to follow Him through growing tension.",
+        externalUrl: "https://watch.thechosen.tv/season-2",
+        imageUrl: "https://cas.global.ssl.fastly.net/hls-10-4/184683594353/thumbnail.jpg",
+        source: "The Chosen ↗"
+      },
+      {
+        title: "The Chosen – Season 3",
+        year: "2022–2023",
+        runtime: "8 Episodes",
+        type: "series",
+        summary: "Following the Sermon on the Mount, the twelve apostles face new trials and miracles.",
+        externalUrl: "https://watch.thechosen.tv/season-3",
+        imageUrl: "https://cdn.thechosen.media/videos/cmkt2lycc008jfm0w0myogdsc/thumbnail.jpg",
+        source: "The Chosen ↗"
+      },
+      {
+        title: "The Chosen – Season 4",
+        year: 2024,
+        runtime: "8 Episodes",
+        type: "series",
+        summary: "Clashing kingdoms and rival rulers rise as Jesus' ministry enters a pivotal chapter.",
+        externalUrl: "https://watch.thechosen.tv/season-4",
+        imageUrl: "https://cdn.thechosen.media/images/1768237993637_14f6670e-1127-4389-bc1d-7fe334219197.jpeg?width=512&format=auto&quality=85",
+        source: "The Chosen ↗"
+      },
+      {
+        title: "The Chosen – Season 5",
+        year: 2025,
+        runtime: "8 Episodes",
+        type: "series",
+        summary: "The events of Holy Week unfold as the people of Israel welcome Jesus as king.",
+        externalUrl: "https://watch.thechosen.tv/season-5",
+        imageUrl: "https://cdn.thechosen.media/images/1768237996099_a50199af-b669-466e-9c1c-a853d3c93313.jpeg?width=512&format=auto&quality=85",
+        source: "The Chosen ↗"
+      },
+      {
+        title: "House of David",
+        year: 2025,
+        runtime: "Series",
+        type: "series",
+        summary: "The ascent of the biblical figure David, who eventually becomes the most renowned king of Israel.",
+        externalUrl: "https://www.primevideo.com/detail/0FDRQYNQWZ8H8H1YL6G9P4N0G9",
+        imageUrl: "https://m.media-amazon.com/images/S/pv-target-images/70667434cba2482e7bec393d0a52f354affd8b16cb54b436ea56df578b412d37.jpg",
+        source: "Prime Video ↗"
+      },
+
+      // --- MOVIES ---
+      {
+        title: "David (Animated)",
+        year: 2025,
+        runtime: "109 min",
+        type: "feature",
+        summary: "Animated musical adventure following the journey of young David from shepherd to king.",
+        externalUrl: "https://www.angel.com/movies/david",
+        imageUrl: "https://images.angelstudios.com/image/upload/c_limit,w_1440,q_auto,f_webp/v1771454252/studio-app/catalog/3403b64a-f3fc-4f14-aabc-0d2bc15fb509",
+        source: "Angel Studios ↗"
+      },
+      {
+        title: "",
+        year: 2024,
+        runtime: "19m 12s",
+        type: "feature",
+        summary: "നീ തേടുന്നത് എന്തോ അതും നിന്നേം തേടുന്നു......",
+        youtubeUrl: "https://www.youtube.com/watch?v=F1-KYLC_1VI"
+      },
+      {
+        title: "",
+        year: 2011,
+        runtime: "18m 16s",
+        type: "feature",
+        summary: "Relationship between a bridge operator and his son and the fateful day when both try to head off an impending rail disaster.",
+        youtubeUrl: "https://www.youtube.com/watch?v=BjSio8jur2Y"
+      },
+      {
+        title: "",
+        year: 2021,
+        runtime: "16m",
+        type: "feature",
+        summary: "A struggling family loses everything in a tough economy and learns contentment and faith through hard times.",
+        youtubeUrl: "https://www.youtube.com/watch?v=MfXVwNVmKUk"
+      },
+      {
+        title: "",
+        year: 2012,
+        runtime: "4min",
+        type: "feature",
+        summary: "a short film about life, death & love of a savior.",
+        youtubeUrl: "https://www.youtube.com/watch?v=KGlx11BxF24"
+      },
+      {
+        title: "",
+        year: 2025,
+        runtime: "29m",
+        type: "feature",
+        summary: "",
+        youtubeUrl: "https://www.youtube.com/watch?v=aSk6b5RlOM8"
+      },
+      {
+        title: "",
+        year: 2020,
+        runtime: "10m",
+        type: "feature",
+        summary: "It recounts the life of a seminarian who turns his pain into pleasure for the love of Christ.",
+        youtubeUrl: "https://www.youtube.com/watch?v=fXC28FykfOA"
+      },
+      {
+        title: "",
+        year: 2024,
+        runtime: "6m",
+        type: "feature",
+        summary: "",
+        youtubeUrl: "https://www.youtube.com/watch?v=khvGCsv54JE"
+      },
+      {
+        title: "",
+        year: 2025,
+        runtime: "30m",
+        type: "feature",
+        summary: "A grandfather teaches his young grandson the meaning of Matthew 10:39",
+        youtubeUrl: "https://www.youtube.com/watch?v=XyYsUhlnISY"
+      },
+      {
+        title: "",
+        year: 2026,
+        runtime: "20m",
+        type: "feature",
+        summary: "",
+        youtubeUrl: "https://www.youtube.com/watch?v=2PgPn8_mZzY"
+      },
+      {
+        title: "",
+        year: 2021,
+        runtime: "9m",
+        type: "feature",
+        summary: "",
+        youtubeUrl: "https://www.youtube.com/watch?v=F4ETSoKue8Q"
+      },
+
+      // --- SHORT FILMS ---
       {
         title: "",
         year: 2017,
         runtime: "18 min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "A shepherd hears the angelic announcement and is witness to the birth of the Lamb of God.",
         youtubeUrl: "https://www.youtube.com/watch?v=lVt14Ug-GOs"
       },
@@ -186,31 +436,23 @@
         title: "The Confession",
         year: 2018,
         runtime: "19m",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "A young priest hears the confession of an elderly man",
         youtubeUrl: "https://www.youtube.com/watch?v=xrzh6MgLjS0"
       },
       {
         title: "",
-        year: 2024,
-        runtime: "19m 12s",
-        type: "feature",
-        summary: "നീ തേടുന്നത് എന്തോ അതും നിന്നേം തേടുന്നു......",
-        youtubeUrl: "https://www.youtube.com/watch?v=F1-KYLC_1VI"
-      },
-       {
-        title: "",
         year: 2025,
         runtime: "",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "You know the legend. Now experience the journey.",
         youtubeUrl: "https://www.youtube.com/watch?v=GrGfIHBIVL4"
       },
-        {
+      {
         title: "",
         year: 2026,
         runtime: "",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "Relive the epic David vs Goliath showdown in stunning animation",
         youtubeUrl: "https://www.youtube.com/watch?v=bbHxPYWpY_w"
       },
@@ -218,153 +460,100 @@
         title: "",
         year: 2011,
         runtime: "9m 13s",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "Crucifixion from the perspective of thief hanged on cross to the right of Jesus",
         youtubeUrl: "https://www.youtube.com/watch?v=QDRCwJHBCXc"
       },
       {
         title: "",
-        year: 2011,
-        runtime: "18m 16s",
-        type: "feature",
-        summary: "Relationship between a bridge operator and his son and the fateful day when both try to head off an impending rail disaster.",
-        youtubeUrl: "https://www.youtube.com/watch?v=BjSio8jur2Y"
-      },
-       {
-        title: "",
         year: 2013,
         runtime: "8m",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "Story about a father and his love for his son.",
         youtubeUrl: "https://www.youtube.com/watch?v=FlriAJnXQ6A"
       },
       {
         title: "",
-        year: 2021,
-        runtime: "16m",
-        type: "feature",
-        summary: "A struggling family loses everything in a tough economy and learns contentment and faith through hard times.",
-        youtubeUrl: "https://www.youtube.com/watch?v=MfXVwNVmKUk"
-      },
-       {
-        title: "",
         year: 2024,
         runtime: "17 min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "A college senior has her world rocked when she finds a homeless girl sleeping in her car on Christmas Eve",
         youtubeUrl: "https://www.youtube.com/watch?v=U3-sNi4vtAg"
       },
       {
         title: "",
-        year: 2012,
-        runtime: "4min",
-        type: "feature",
-        summary: "a short film about life, death & love of a savior.",
-        youtubeUrl: "https://www.youtube.com/watch?v=KGlx11BxF24"
-      },
-       {
-        title: "",
         year: 2022,
         runtime: "21 min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "Inspired from the heroic life of Ajna George",
         youtubeUrl: "https://www.youtube.com/watch?v=7IsN-zX44Rk"
       },
       {
         title: "",
-        year: 2025,
-        runtime: "29m",
-        type: "feature",
-        summary: "",
-        youtubeUrl: "https://www.youtube.com/watch?v=aSk6b5RlOM8"
-      },
-       {
-        title: "",
         year: 2021,
         runtime: "27 min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "Story of a family",
         youtubeUrl: "https://www.youtube.com/watch?v=YiVPuwRwqak"
       },
       {
         title: "",
-        year: 2020,
-        runtime: "10m",
-        type: "feature",
-        summary: "It recounts the life of a seminarian who turns his pain into pleasure for the love of Christ.",
-        youtubeUrl: "https://www.youtube.com/watch?v=fXC28FykfOA"
-      },
-      {
-        title: "",
         year: 2025,
         runtime: "6 min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "A story about priorities.",
         youtubeUrl: "https://www.youtube.com/watch?v=JiL8B2i09YA"
       },
       {
         title: "",
-        year: 2024,
-        runtime: "6m",
-        type: "feature",
-        summary: "",
-        youtubeUrl: "https://www.youtube.com/watch?v=khvGCsv54JE"
-      },
-      {
-        title: "",
         year: 2026,
         runtime: "10min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "Inspired by Ezekiel Chapter 37",
         youtubeUrl: "https://www.youtube.com/watch?v=06vEPNnXqeU"
       },
       {
         title: "",
-        year: 2025,
-        runtime: "30m",
-        type: "feature",
-        summary: "A grandfather teaches his young grandson the meaning of Matthew 10:39",
-        youtubeUrl: "https://www.youtube.com/watch?v=XyYsUhlnISY"
-      },
-      {
-        title: "",
         year: 2023,
         runtime: "12 min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "A financially struggling timeshare representative is visited by a unique man...",
         youtubeUrl: "https://www.youtube.com/watch?v=Va5qPjn_-sk"
       },
       {
         title: "",
-        year: 2026,
-        runtime: "20m",
-        type: "feature",
-        summary: "",
-        youtubeUrl: "https://www.youtube.com/watch?v=2PgPn8_mZzY"
-      },
-      {
-        title: "",
         year: 2025,
         runtime: "31 min",
-        type: "short", // "short" or "feature"
+        type: "short",
         summary: "Priest is confronted with the confession of the man responsible for the death of his family.",
         youtubeUrl: "https://www.youtube.com/watch?v=Hs980DuOBNU"
-      },
-      {
-        title: "",
-        year: 2021,
-        runtime: "9m",
-        type: "feature",
-        summary: "",
-        youtubeUrl: "https://www.youtube.com/watch?v=F4ETSoKue8Q"
-      },
+      }
     ];
 
     let activeType = "all";
-    const gridEl = document.getElementById("grid");
-    const searchEl = document.getElementById("search");
+    const contentEl = document.getElementById("content");
+    const chipBar = document.getElementById("chipBar");
+    const scrollLeftBtn = document.getElementById("scrollLeft");
+    const scrollRightBtn = document.getElementById("scrollRight");
+
+    function updateScrollArrows() {
+      const canScrollLeft = chipBar.scrollLeft > 4;
+      const canScrollRight = chipBar.scrollLeft + chipBar.clientWidth < chipBar.scrollWidth - 4;
+      scrollLeftBtn.classList.toggle("visible", canScrollLeft);
+      scrollRightBtn.classList.toggle("visible", canScrollRight);
+    }
+
+    scrollLeftBtn.addEventListener("click", () => {
+      chipBar.scrollBy({ left: -180, behavior: "smooth" });
+    });
+    scrollRightBtn.addEventListener("click", () => {
+      chipBar.scrollBy({ left: 180, behavior: "smooth" });
+    });
+    chipBar.addEventListener("scroll", updateScrollArrows);
+    window.addEventListener("resize", updateScrollArrows);
 
     function extractYouTubeId(url) {
+      if (!url) return "";
       try {
         const u = new URL(url);
         if (u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("/")[0];
@@ -382,7 +571,19 @@
       }[m]));
     }
 
+    function safeUrl(url) {
+      if (!url) return "#";
+      try {
+        const u = new URL(url);
+        if (u.protocol === "https:" || u.protocol === "http:") {
+          return u.href;
+        }
+      } catch (_) {}
+      return "#";
+    }
+
     function safeYouTubeUrl(url) {
+      if (!url) return "#";
       try {
         const u = new URL(url);
         if (u.protocol === "https:" && (u.hostname.includes("youtube.com") || u.hostname.includes("youtu.be"))) {
@@ -392,16 +593,49 @@
       return "#";
     }
 
+    function renderCard(f) {
+      const isExternal = Boolean(f.externalUrl);
+      const href = isExternal ? safeUrl(f.externalUrl) : safeYouTubeUrl(f.youtubeUrl);
+      const vid = extractYouTubeId(f.youtubeUrl);
+      const thumb = f.imageUrl || (vid ? `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg` : "");
+      const sec = SECTIONS.find((s) => s.key === f.type);
+      const label = sec ? sec.badge : "Video";
+      const badgeText = [label, f.runtime].filter(Boolean).join(" · ");
+      const titleText = f.title && f.title.trim() ? f.title : "Loading title...";
+      const sourceLabel = f.source || (isExternal ? "External Site ↗" : f.channel);
+      const metaParts = [f.year, sourceLabel].filter(Boolean).join(" · ");
+
+      return `
+        <a class="card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+          <div class="thumb-wrap">
+            ${thumb
+              ? `<img src="${escapeHtml(thumb)}" alt="${escapeHtml(titleText)} thumbnail" loading="lazy" />`
+              : `<div class="thumb-placeholder">${escapeHtml(titleText)}</div>`
+            }
+            <span class="badge">${escapeHtml(badgeText)}</span>
+          </div>
+          <div class="card-body">
+            <h3 class="title">${escapeHtml(titleText)}</h3>
+            <div class="meta">${escapeHtml(metaParts)}</div>
+            <p class="summary">${escapeHtml(f.summary || "")}</p>
+          </div>
+        </a>`;
+    }
+
     async function hydrateTitles() {
       await Promise.all(
         FILMS.map(async (f) => {
-          const safeUrl = safeYouTubeUrl(f.youtubeUrl);
-          if (safeUrl === "#") {
+          if (!f.youtubeUrl) {
+            if (!f.title) f.title = "Untitled";
+            return;
+          }
+          const ytUrl = safeYouTubeUrl(f.youtubeUrl);
+          if (ytUrl === "#") {
             if (!f.title) f.title = "Untitled Video";
             return;
           }
           try {
-            const endpoint = `https://www.youtube.com/oembed?url=${encodeURIComponent(safeUrl)}&format=json`;
+            const endpoint = `https://www.youtube.com/oembed?url=${encodeURIComponent(ytUrl)}&format=json`;
             const res = await fetch(endpoint);
             if (!res.ok) throw new Error("oEmbed failed");
             const data = await res.json();
@@ -416,60 +650,38 @@
     }
 
     function render() {
-      const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
-      const filtered = FILMS.filter((f) => {
-        const displayTitle = (f.title || "Loading title...").toLowerCase();
-        const channel = (f.channel || "").toLowerCase();
-        const matchesType = activeType === "all" || f.type === activeType;
-        const matchesQuery =
-          !q ||
-          displayTitle.includes(q) ||
-          channel.includes(q) ||
-          String(f.year || "").includes(q) ||
-          (f.summary || "").toLowerCase().includes(q);
-        return matchesType && matchesQuery;
+      const sectionsToShow = activeType === "all"
+        ? SECTIONS
+        : SECTIONS.filter((s) => s.key === activeType);
+
+      const htmlParts = sectionsToShow.map((sec) => {
+        const items = FILMS.filter((f) => f.type === sec.key);
+        return `
+          <section class="category-section" aria-label="${escapeHtml(sec.title)}">
+            <h2 class="section-title">${escapeHtml(sec.title)}</h2>
+            ${items.length
+              ? `<div class="card-grid">${items.map(renderCard).join("")}</div>`
+              : `<div class="empty-box">Will be added soon.</div>`
+            }
+          </section>
+        `;
       });
 
-      if (!filtered.length) {
-        gridEl.innerHTML = `<p class="empty">No matching films found.</p>`;
-        return;
-      }
-
-      gridEl.innerHTML = filtered
-        .map((f) => {
-          const vid = extractYouTubeId(f.youtubeUrl);
-          const thumb = vid ? `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg` : "";
-          const label = f.type === "short" ? "Short Film" : "Feature";
-          const titleText = f.title && f.title.trim() ? f.title : "Loading title...";
-          const metaParts = [f.year, f.channel].filter(Boolean).join(" · ");
-          return `
-            <a class="card" href="${escapeHtml(safeYouTubeUrl(f.youtubeUrl))}" target="_blank" rel="noopener noreferrer">
-              <div class="thumb-wrap">
-                ${thumb ? `<img src="${thumb}" alt="${escapeHtml(titleText)} thumbnail" loading="lazy" />` : ""}
-                <span class="badge">${label} · ${escapeHtml(f.runtime || "")}</span>
-              </div>
-              <div class="card-body">
-                <h2 class="title">${escapeHtml(titleText)}</h2>
-                <div class="meta">${escapeHtml(metaParts)}</div>
-                <p class="summary">${escapeHtml(f.summary || "")}</p>
-              </div>
-            </a>`;
-        })
-        .join("");
+      contentEl.innerHTML = htmlParts.join("");
     }
 
-    document.querySelectorAll("button.filter").forEach((btn) => {
+    document.querySelectorAll(".chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("button.filter").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         activeType = btn.dataset.type;
         render();
       });
     });
 
-    if (searchEl) searchEl.addEventListener("input", render);
     render();
     hydrateTitles();
+    updateScrollArrows();
   </script>
 </body>
 </html>
